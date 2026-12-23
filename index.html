@@ -1,0 +1,1163 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050816">
+  <meta name="description" content="StarFleet: Warp Core is een zelfstandige HTML-incremental game met een Star Trek-thema.">
+  <title>StarFleet // Warp Core</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050816;
+      --panel: rgba(9, 20, 38, 0.9);
+      --panel-strong: #0d1d33;
+      --line: rgba(111, 225, 238, 0.2);
+      --line-strong: rgba(111, 225, 238, 0.55);
+      --text: #e9f5ff;
+      --muted: #91a8bc;
+      --cyan: #6fe1ee;
+      --cyan-bright: #b7f8ff;
+      --orange: #ff9d4d;
+      --gold: #f6c85f;
+      --green: #7df9c1;
+      --danger: #ff7b8c;
+      --shadow: 0 20px 60px rgba(0, 0, 0, 0.32);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { min-width: 320px; background: var(--bg); }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 15% 0%, rgba(38, 92, 140, 0.24), transparent 36rem), radial-gradient(circle at 90% 30%, rgba(93, 45, 128, 0.16), transparent 34rem), linear-gradient(145deg, #050816 0%, #071225 55%, #050816 100%);
+    }
+    button { color: inherit; font: inherit; }
+    button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+    button:disabled { cursor: not-allowed; }
+    #starfield { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.72; }
+    .app-shell { position: relative; z-index: 1; width: min(1240px, 100%); margin: 0 auto; padding: 24px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 8px 0 22px; border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-mark {
+      position: relative;
+      display: grid;
+      width: 52px;
+      height: 58px;
+      flex: 0 0 auto;
+      place-items: center;
+      background: linear-gradient(160deg, var(--gold), #c77b2d);
+      clip-path: polygon(50% 0, 100% 100%, 50% 78%, 0 100%);
+      filter: drop-shadow(0 0 14px rgba(246, 200, 95, 0.28));
+    }
+    .brand-mark::before { width: 30px; height: 36px; background: var(--panel-strong); clip-path: polygon(50% 0, 100% 100%, 50% 78%, 0 100%); content: ""; }
+    .brand-mark::after { position: absolute; width: 8px; height: 24px; border-radius: 8px; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); content: ""; }
+    .eyebrow { margin: 0 0 5px; color: var(--cyan); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 0; font-size: clamp(1.45rem, 3vw, 2.1rem); letter-spacing: 0.12em; line-height: 1; }
+    h2 { margin-bottom: 8px; font-size: 1.15rem; letter-spacing: 0.04em; }
+    h3 { margin-bottom: 5px; font-size: 1rem; }
+    .topbar-meta { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+    .stardate { display: flex; flex-direction: column; margin-right: 8px; text-align: right; }
+    .stardate span, .stat-card span, .card-meta, .hint, .footer, .section-heading p { color: var(--muted); }
+    .stardate span { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; }
+    .stardate strong { color: var(--gold); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.95rem; }
+    .secondary-button, .icon-button {
+      min-height: 40px;
+      padding: 9px 14px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      color: var(--muted);
+      background: rgba(12, 27, 47, 0.72);
+      cursor: pointer;
+      transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
+    }
+    .secondary-button:hover, .icon-button:hover { border-color: var(--line-strong); color: var(--text); background: rgba(20, 45, 72, 0.86); }
+    .danger-button:hover { border-color: rgba(255, 123, 140, 0.65); color: var(--danger); }
+    .command-deck {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr);
+      gap: 28px;
+      align-items: center;
+      margin: 24px 0 18px;
+      padding: 28px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: linear-gradient(110deg, rgba(20, 48, 76, 0.88), rgba(8, 19, 36, 0.9)), var(--panel);
+      box-shadow: var(--shadow), inset 4px 0 0 var(--orange);
+    }
+    .resource-value { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 0 8px; }
+    .resource-value strong { max-width: 100%; overflow-wrap: anywhere; color: var(--cyan-bright); font-size: clamp(2.4rem, 6vw, 4.5rem); font-variant-numeric: tabular-nums; letter-spacing: -0.05em; line-height: 1; text-shadow: 0 0 28px rgba(111, 225, 238, 0.25); }
+    .resource-unit { color: var(--gold); font-size: 0.85rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+    .production-summary { margin-bottom: 0; color: var(--green); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.9rem; }
+    .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .stat-card { min-width: 0; padding: 14px; border: 1px solid rgba(111, 225, 238, 0.12); border-radius: 12px; background: rgba(3, 12, 25, 0.42); }
+    .stat-card span { display: block; margin-bottom: 6px; font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; }
+    .stat-card strong { display: block; overflow: hidden; font-size: 1.05rem; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+    .core-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.65fr); gap: 18px; margin-bottom: 22px; }
+    .panel { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: var(--shadow); }
+    .core-panel { position: relative; display: flex; min-height: 360px; flex-direction: column; align-items: center; justify-content: center; padding: 24px; overflow: hidden; text-align: center; }
+    .core-panel::before { position: absolute; width: 340px; height: 340px; border: 1px solid rgba(111, 225, 238, 0.09); border-radius: 50%; box-shadow: 0 0 0 44px rgba(111, 225, 238, 0.025), 0 0 0 88px rgba(111, 225, 238, 0.018); content: ""; pointer-events: none; }
+    .panel-heading { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .panel-heading h2 { margin-bottom: 0; }
+    .warp-badge { padding: 5px 9px; border: 1px solid rgba(246, 200, 95, 0.35); border-radius: 6px; color: var(--gold); background: rgba(246, 200, 95, 0.07); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.75rem; }
+    .warp-button {
+      position: relative;
+      display: grid;
+      width: min(250px, 72vw);
+      height: min(250px, 72vw);
+      padding: 0;
+      place-items: center;
+      border: 2px solid rgba(111, 225, 238, 0.72);
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 38%, rgba(183, 248, 255, 0.24), transparent 18%), radial-gradient(circle, #173c5a 0%, #0b2139 46%, #071322 70%);
+      box-shadow: 0 0 0 9px rgba(111, 225, 238, 0.04), 0 0 45px rgba(111, 225, 238, 0.2), inset 0 0 35px rgba(111, 225, 238, 0.13);
+      cursor: pointer;
+      transition: transform 120ms ease, box-shadow 120ms ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .warp-button:hover { transform: scale(1.025); box-shadow: 0 0 0 12px rgba(111, 225, 238, 0.05), 0 0 65px rgba(111, 225, 238, 0.32), inset 0 0 40px rgba(111, 225, 238, 0.2); }
+    .warp-button:active, .warp-button.is-active { transform: scale(0.97); }
+    .warp-ring { position: absolute; inset: 15px; border: 1px dashed rgba(111, 225, 238, 0.35); border-radius: 50%; animation: spin 18s linear infinite; }
+    .warp-ring::before, .warp-ring::after { position: absolute; border-radius: 50%; background: var(--orange); box-shadow: 0 0 12px var(--orange); content: ""; }
+    .warp-ring::before { top: 18px; left: 28px; width: 7px; height: 7px; }
+    .warp-ring::after { right: 20px; bottom: 38px; width: 5px; height: 5px; }
+    .warp-button-content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px; }
+    .warp-button-content small { color: var(--muted); font-size: 0.67rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+    .warp-button-content strong { max-width: 160px; font-size: 1.15rem; line-height: 1.25; }
+    .click-reward { color: var(--cyan-bright); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 1.25rem; font-weight: 800; }
+    .hint { position: relative; z-index: 1; margin: 18px 0 0; font-size: 0.78rem; }
+    .float-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .float-text { position: absolute; z-index: 5; color: var(--gold); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 1.1rem; font-weight: 800; text-shadow: 0 0 12px rgba(246, 200, 95, 0.65); animation: float-up 850ms ease-out forwards; }
+    .log-panel { display: flex; min-width: 0; flex-direction: column; padding: 22px; }
+    .status-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+    .event-log { display: flex; min-height: 220px; flex: 1; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
+    .event-log li { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 11px 0; border-bottom: 1px solid rgba(111, 225, 238, 0.09); color: #c4d5e3; font-size: 0.8rem; line-height: 1.45; }
+    .event-log time { color: var(--cyan); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.68rem; white-space: nowrap; }
+    .save-status { margin: 16px 0 0; color: var(--muted); font-size: 0.72rem; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; padding: 6px; overflow-x: auto; border: 1px solid var(--line); border-radius: 13px; background: rgba(7, 17, 32, 0.88); scrollbar-width: thin; }
+    .tab-button { min-width: max-content; flex: 1; padding: 11px 16px; border: 1px solid transparent; border-radius: 8px; color: var(--muted); background: transparent; cursor: pointer; font-size: 0.82rem; font-weight: 750; }
+    .tab-button:hover { color: var(--text); background: rgba(111, 225, 238, 0.05); }
+    .tab-button[aria-selected="true"] { border-color: rgba(111, 225, 238, 0.35); color: var(--cyan-bright); background: rgba(111, 225, 238, 0.11); box-shadow: inset 0 -2px 0 var(--cyan); }
+    .tab-panel { min-height: 280px; padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: rgba(6, 15, 29, 0.76); box-shadow: var(--shadow); }
+    .section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 18px; }
+    .section-heading h2 { margin-bottom: 5px; }
+    .section-heading p { margin-bottom: 0; font-size: 0.82rem; line-height: 1.5; }
+    .buy-mode { display: flex; flex: 0 0 auto; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 9px; background: #071322; }
+    .buy-mode button { min-width: 44px; padding: 7px 10px; border: 0; border-radius: 6px; color: var(--muted); background: transparent; cursor: pointer; font-size: 0.75rem; font-weight: 800; }
+    .buy-mode button[aria-pressed="true"] { color: #06101d; background: var(--cyan); }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 14px; }
+    .game-card { display: flex; min-width: 0; flex-direction: column; padding: 18px; border: 1px solid rgba(111, 225, 238, 0.15); border-radius: 13px; background: linear-gradient(145deg, rgba(17, 37, 60, 0.92), rgba(8, 20, 36, 0.94)); transition: border-color 160ms ease, transform 160ms ease; }
+    .game-card:hover { border-color: rgba(111, 225, 238, 0.35); transform: translateY(-2px); }
+    .game-card.is-locked { opacity: 0.55; filter: saturate(0.45); }
+    .game-card.is-owned { border-color: rgba(125, 249, 193, 0.35); }
+    .card-top { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+    .card-icon { display: grid; width: 42px; height: 42px; flex: 0 0 auto; place-items: center; border: 1px solid rgba(246, 200, 95, 0.28); border-radius: 10px; color: var(--gold); background: rgba(246, 200, 95, 0.07); font-size: 1.25rem; }
+    .card-top p { margin-bottom: 0; color: var(--muted); font-size: 0.76rem; line-height: 1.45; }
+    .card-role { color: var(--cyan) !important; font-size: 0.67rem !important; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+    .card-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; margin-bottom: 12px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.74rem; }
+    .card-meta strong { color: var(--text); }
+    .buy-button, .primary-button { display: flex; width: 100%; min-height: 43px; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 13px; border: 1px solid rgba(111, 225, 238, 0.42); border-radius: 9px; color: var(--cyan-bright); background: rgba(111, 225, 238, 0.09); cursor: pointer; font-size: 0.78rem; font-weight: 800; transition: background 150ms ease, border-color 150ms ease; }
+    .buy-button:hover:not(:disabled), .primary-button:hover:not(:disabled) { border-color: var(--cyan); background: rgba(111, 225, 238, 0.17); }
+    .buy-button:disabled, .primary-button:disabled { border-color: rgba(145, 168, 188, 0.15); color: #64798c; background: rgba(145, 168, 188, 0.04); }
+    .buy-cost { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.72rem; white-space: nowrap; }
+    .unlock-note { margin: 10px 0 0; color: var(--gold); font-size: 0.7rem; line-height: 1.4; }
+    .click-upgrade { display: grid; grid-template-columns: 1fr minmax(230px, 0.35fr); gap: 20px; align-items: center; margin-top: 14px; padding: 18px; }
+    .click-upgrade p { margin-bottom: 0; color: var(--muted); font-size: 0.8rem; }
+    .active-mission { margin-bottom: 16px; padding: 20px; border: 1px solid rgba(246, 200, 95, 0.35); border-radius: 13px; background: linear-gradient(110deg, rgba(246, 200, 95, 0.08), rgba(12, 28, 47, 0.9)); }
+    .active-mission-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .active-mission h3 { margin-bottom: 4px; color: var(--gold); }
+    .active-mission p { margin-bottom: 0; color: var(--muted); font-size: 0.78rem; }
+    .progress-track { height: 9px; margin: 16px 0 10px; overflow: hidden; border-radius: 10px; background: #030a14; }
+    .progress-bar { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--orange), var(--gold), var(--cyan)); box-shadow: 0 0 14px rgba(111, 225, 238, 0.45); transition: width 100ms linear; }
+    .mission-meta { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.72rem; }
+    .text-button { padding: 5px 0; border: 0; color: var(--danger); background: transparent; cursor: pointer; font-size: 0.74rem; }
+    .prestige-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(260px, 0.8fr); gap: 16px; }
+    .prestige-card { padding: 26px; border: 1px solid rgba(246, 200, 95, 0.32); border-radius: 15px; background: radial-gradient(circle at 100% 0%, rgba(246, 200, 95, 0.12), transparent 20rem), rgba(13, 29, 51, 0.9); }
+    .prestige-card h2 { color: var(--gold); font-size: 1.45rem; }
+    .prestige-card p, .timeline-info p { color: var(--muted); font-size: 0.85rem; line-height: 1.65; }
+    .prestige-numbers { display: flex; gap: 28px; margin: 22px 0; }
+    .prestige-numbers div { display: flex; flex-direction: column; gap: 5px; }
+    .prestige-numbers span { color: var(--muted); font-size: 0.7rem; text-transform: uppercase; }
+    .prestige-numbers strong { color: var(--cyan-bright); font-size: 1.5rem; }
+    .primary-button { justify-content: center; min-height: 48px; border-color: rgba(246, 200, 95, 0.5); color: var(--gold); background: rgba(246, 200, 95, 0.09); }
+    .primary-button:hover:not(:disabled) { border-color: var(--gold); background: rgba(246, 200, 95, 0.16); }
+    .timeline-info { padding: 24px; border: 1px solid var(--line); border-radius: 15px; background: rgba(8, 20, 36, 0.8); }
+    .timeline-info ul { margin: 16px 0 0; padding-left: 20px; color: var(--muted); font-size: 0.8rem; line-height: 1.9; }
+    .achievement-card { position: relative; min-height: 130px; }
+    .achievement-card.is-unlocked { border-color: rgba(246, 200, 95, 0.38); background: linear-gradient(145deg, rgba(246, 200, 95, 0.09), rgba(8, 20, 36, 0.94)); }
+    .achievement-state { margin-top: auto; padding-top: 14px; color: var(--muted); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+    .is-unlocked .achievement-state { color: var(--gold); }
+    .footer { display: flex; justify-content: space-between; gap: 16px; padding: 20px 4px 4px; font-size: 0.68rem; line-height: 1.5; }
+    .toast-container { position: fixed; right: 20px; bottom: 20px; z-index: 20; display: flex; width: min(380px, calc(100vw - 40px)); flex-direction: column; gap: 10px; pointer-events: none; }
+    .toast { padding: 14px 16px; border: 1px solid var(--line-strong); border-left: 4px solid var(--cyan); border-radius: 10px; color: var(--text); background: rgba(10, 26, 45, 0.97); box-shadow: var(--shadow); font-size: 0.8rem; line-height: 1.45; animation: toast-in 220ms ease-out; }
+    dialog { width: min(460px, calc(100vw - 32px)); padding: 26px; border: 1px solid var(--line-strong); border-radius: 16px; color: var(--text); background: #0b1b30; box-shadow: 0 30px 100px #000; }
+    dialog::backdrop { background: rgba(1, 5, 12, 0.78); backdrop-filter: blur(5px); }
+    dialog p { color: var(--muted); font-size: 0.86rem; line-height: 1.6; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+    .dialog-actions button { width: auto; min-width: 110px; justify-content: center; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes float-up { 0% { opacity: 0; transform: translate(-50%, 0) scale(0.8); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -90px) scale(1.1); } }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @media (max-width: 900px) {
+      .command-deck, .core-grid, .prestige-grid { grid-template-columns: 1fr; }
+      .command-deck { gap: 22px; }
+      .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .core-panel { min-height: 340px; }
+      .event-log { min-height: 150px; }
+    }
+    @media (max-width: 640px) {
+      .app-shell { padding: 14px; }
+      .topbar, .section-heading, .active-mission-head, .footer { align-items: stretch; flex-direction: column; }
+      .topbar-meta { justify-content: flex-start; }
+      .stardate { width: 100%; margin-right: 0; text-align: left; }
+      .command-deck, .tab-panel { padding: 17px; }
+      .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .buy-mode { align-self: flex-start; }
+      .click-upgrade { grid-template-columns: 1fr; }
+      .tab-button { flex: 0 0 auto; }
+      .prestige-numbers { gap: 18px; flex-wrap: wrap; }
+      .footer { gap: 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="starfield" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div><p class="eyebrow">Starfleet Command // LCARS 47</p><h1>WARP CORE</h1></div>
+      </div>
+      <div class="topbar-meta">
+        <div class="stardate"><span>Stardatum</span><strong id="stardate">47634.2</strong></div>
+        <button class="icon-button" id="save-button" type="button">Nu opslaan</button>
+        <button class="icon-button danger-button" id="reset-button" type="button">Reset</button>
+      </div>
+    </header>
+    <main>
+      <section class="command-deck" aria-label="Scheepsstatus">
+        <div>
+          <p class="eyebrow">Voorraad dilithium</p>
+          <div class="resource-value"><strong id="dilithium">0</strong><span class="resource-unit">kristallen</span></div>
+          <p class="production-summary" id="production-summary">+0 per seconde</p>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-card"><span>Per handmatige cyclus</span><strong id="click-power">1</strong></div>
+          <div class="stat-card"><span>Warpcore-output</span><strong id="dps">0 / s</strong></div>
+          <div class="stat-card"><span>Commandopunten</span><strong id="command-points">0</strong></div>
+          <div class="stat-card"><span>Totaal verdiend</span><strong id="total-earned">0</strong></div>
+        </div>
+      </section>
+      <section class="core-grid">
+        <div class="panel core-panel">
+          <div class="panel-heading"><h2>Warpcore-interface</h2><span class="warp-badge" id="warp-factor">Warp 1.0</span></div>
+          <button class="warp-button" id="mine-button" type="button" aria-label="Verzamel dilithium met een handmatige warpcyclus">
+            <span class="warp-ring" aria-hidden="true"></span>
+            <span class="warp-button-content"><small>Handmatige cyclus</small><strong>Verzamel dilithium</strong><span class="click-reward" id="click-reward">+1</span></span>
+          </button>
+          <p class="hint">Activeer de core voor directe opbrengst. Upgrades blijven ook automatisch produceren.</p>
+          <div class="float-layer" id="float-layer" aria-hidden="true"></div>
+        </div>
+        <aside class="panel log-panel" aria-label="Boordcomputerlogboek">
+          <div class="panel-heading"><h2>Boordcomputer</h2><span class="eyebrow"><span class="status-dot"></span>Online</span></div>
+          <ul class="event-log" id="event-log" aria-live="polite"></ul>
+          <p class="save-status" id="save-status">Lokale opslag gereed</p>
+        </aside>
+      </section>
+      <nav class="tabs" id="tabs" role="tablist" aria-label="Spelonderdelen">
+        <button class="tab-button" id="tab-core" type="button" role="tab" aria-selected="true" aria-controls="panel-core" data-tab="core">Warpcore</button>
+        <button class="tab-button" id="tab-crew" type="button" role="tab" aria-selected="false" aria-controls="panel-crew" data-tab="crew" tabindex="-1">Bemanning</button>
+        <button class="tab-button" id="tab-missions" type="button" role="tab" aria-selected="false" aria-controls="panel-missions" data-tab="missions" tabindex="-1">Missies</button>
+        <button class="tab-button" id="tab-legacy" type="button" role="tab" aria-selected="false" aria-controls="panel-legacy" data-tab="legacy" tabindex="-1">Tijdlijnen</button>
+        <button class="tab-button" id="tab-achievements" type="button" role="tab" aria-selected="false" aria-controls="panel-achievements" data-tab="achievements" tabindex="-1">Prestaties</button>
+      </nav>
+      <section class="tab-panel" id="panel-core" role="tabpanel" aria-labelledby="tab-core" data-panel="core">
+        <div class="section-heading">
+          <div><h2>Scheepsupgrades</h2><p>Investeer dilithium in permanente productie voor deze tijdlijn.</p></div>
+          <div class="buy-mode" role="group" aria-label="Aantal upgrades tegelijk kopen">
+            <button type="button" data-buy-mode="1" aria-pressed="true">x1</button>
+            <button type="button" data-buy-mode="10" aria-pressed="false">x10</button>
+            <button type="button" data-buy-mode="max" aria-pressed="false">Max</button>
+          </div>
+        </div>
+        <div class="card-grid" id="upgrade-list"></div>
+        <article class="panel click-upgrade">
+          <div><p class="eyebrow">Handmatige systemen</p><h2>Tricorder-mark <span id="click-level">I</span></h2><p id="click-upgrade-description">Verhoog de opbrengst van elke handmatige warpcyclus met 2 basispunten.</p></div>
+          <button class="buy-button" id="buy-click" type="button"><span id="buy-click-label">Upgraden</span><span class="buy-cost" id="buy-click-cost">100</span></button>
+        </article>
+      </section>
+      <section class="tab-panel" id="panel-crew" role="tabpanel" aria-labelledby="tab-crew" data-panel="crew" hidden>
+        <div class="section-heading"><div><h2>Brugbemanning</h2><p>Neem legendarische specialisten aan voor permanente multiplicatoren in deze tijdlijn.</p></div></div>
+        <div class="card-grid" id="crew-list"></div>
+      </section>
+      <section class="tab-panel" id="panel-missions" role="tabpanel" aria-labelledby="tab-missions" data-panel="missions" hidden>
+        <div class="section-heading"><div><h2>Starfleet-missies</h2><p>Start één missie tegelijk. De warpcore blijft tijdens de missie produceren.</p></div></div>
+        <div class="active-mission" id="active-mission" hidden>
+          <div class="active-mission-head">
+            <div><p class="eyebrow">Missie actief</p><h3 id="active-mission-name"></h3><p id="active-mission-reward"></p></div>
+            <button class="text-button" id="cancel-mission" type="button">Missie afbreken</button>
+          </div>
+          <div class="progress-track" role="progressbar" aria-label="Missievoortgang" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="mission-progress"><div class="progress-bar" id="mission-progress-bar"></div></div>
+          <div class="mission-meta"><span id="mission-time">0 s resterend</span><span id="mission-percent">0%</span></div>
+        </div>
+        <div class="card-grid" id="mission-list"></div>
+      </section>
+      <section class="tab-panel" id="panel-legacy" role="tabpanel" aria-labelledby="tab-legacy" data-panel="legacy" hidden>
+        <div class="prestige-grid">
+          <article class="prestige-card">
+            <p class="eyebrow">Temporal prime directive</p><h2>Start een nieuwe tijdlijn</h2>
+            <p>Reset dilithium, upgrades, tricorder-niveaus en bemanning. Behoud prestaties, totale statistieken en commandopunten. Elk commandopunt geeft permanent +10% productie en klikkracht.</p>
+            <div class="prestige-numbers">
+              <div><span>Huidige bonus</span><strong id="prestige-bonus">+0%</strong></div>
+              <div><span>Bij reset verdient</span><strong id="prestige-gain">+0</strong></div>
+              <div><span>Tijdlijnen</span><strong id="prestige-count">0</strong></div>
+            </div>
+            <button class="primary-button" id="prestige-button" type="button" disabled>Nieuwe tijdlijn starten</button>
+            <p class="unlock-note" id="prestige-requirement">Verdien 10.000 dilithium in deze tijdlijn voor het eerste commandopunt.</p>
+          </article>
+          <aside class="timeline-info">
+            <p class="eyebrow">Commandopunten</p><h2>Permanente vooruitgang</h2>
+            <p>Je krijgt <strong>√ (tijdlijnopbrengst ÷ 10.000)</strong>, naar beneden afgerond.</p>
+            <ul><li>10.000 opbrengst: 1 punt</li><li>40.000 opbrengst: 2 punten</li><li>100.000 opbrengst: 3 punten</li><li>Offline productie: 50% gedurende maximaal 8 uur</li></ul>
+          </aside>
+        </div>
+      </section>
+      <section class="tab-panel" id="panel-achievements" role="tabpanel" aria-labelledby="tab-achievements" data-panel="achievements" hidden>
+        <div class="section-heading"><div><h2>Starfleet-prestaties</h2><p id="achievement-summary">0 van 8 ontgrendeld. Prestaties blijven bewaard in elke tijdlijn.</p></div></div>
+        <div class="card-grid" id="achievement-list"></div>
+      </section>
+    </main>
+    <footer class="footer"><span>StarFleet: Warp Core — een onofficieel fanproject met een Star Trek-thema.</span><span>Voortgang wordt alleen lokaal in deze browser opgeslagen.</span></footer>
+  </div>
+  <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="false"></div>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <form method="dialog">
+      <p class="eyebrow">Bevestiging vereist</p><h2 id="confirm-title">Weet je het zeker?</h2><p id="confirm-text"></p>
+      <div class="dialog-actions"><button class="secondary-button" type="submit" value="cancel">Annuleren</button><button class="primary-button" id="confirm-action" type="submit" value="confirm">Bevestigen</button></div>
+    </form>
+  </dialog>
+  <script>
+    (() => {
+      'use strict';
+
+      const SAVE_KEY = 'starfleet-warp-core-v1';
+      const OFFLINE_CAP_SECONDS = 8 * 60 * 60;
+      const OFFLINE_EFFICIENCY = 0.5;
+      const romani = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII', 'XXIII', 'XXIV', 'XXV', 'XXVI'];
+      const upgrades = [
+        { id: 'core', name: 'Warpcore', icon: '◉', description: 'Een gestabiliseerde materie-antimateriereactor.', output: 1, baseCost: 25, growth: 1.55, max: 100, unlock: 0 },
+        { id: 'replicator', name: 'Dilithiumreplicator', icon: '⬡', description: 'Repliceert kristalstructuren voor de core.', output: 8, baseCost: 300, growth: 1.6, max: 75, unlock: 100 },
+        { id: 'scanner', name: 'Subruimtescanner', icon: '⌁', description: 'Vindt rijke dilithiumafzettingen in de ruimte.', output: 55, baseCost: 4000, growth: 1.65, max: 50, unlock: 2000 },
+        { id: 'enterprise', name: 'USS Enterprise', icon: '▲', description: 'Een heel sterrenschip ter versterking van je vloot.', output: 450, baseCost: 60000, growth: 1.7, max: 40, unlock: 50000 },
+        { id: 'fleet', name: 'Starfleet-eskader', icon: '✦', description: 'Coördineert een volledig eskader voor maximale output.', output: 4000, baseCost: 900000, growth: 1.75, max: 30, unlock: 500000 }
+      ];
+      const crew = [
+        { id: 'data', name: 'Lt. Cmdr. Data', icon: '◇', role: 'Wetenschap & analyse', description: '+25% totale productie.', cost: 2500, multiplier: 1.25, unlock: 0 },
+        { id: 'geordi', name: 'Lt. Cmdr. Geordi La Forge', icon: '◈', role: 'Hoofdwerktuigkundige', description: '+50% totale productie.', cost: 25000, multiplier: 1.5, unlock: 10000 },
+        { id: 'seven', name: 'Seven of Nine', icon: '⬢', role: 'Efficiëntspecialist', description: '+100% totale productie.', cost: 250000, multiplier: 2, unlock: 100000 },
+        { id: 'picard', name: 'Kapitein Jean-Luc Picard', icon: '★', role: 'Commanderend officier', description: '+25% productie en +50% missiebelooning.', cost: 1000000, multiplier: 1.25, missionMultiplier: 1.5, unlock: 500000 }
+      ];
+      const missions = [
+        { id: 'first-contact', name: 'Eerste contact', icon: '◎', description: 'Maak vreedzaam contact met een nieuwe beschaving.', duration: 30, multiplier: 2, baseReward: 250, unlock: 0 },
+        { id: 'neutral-zone', name: 'De Neutral Zone', icon: '◌', description: 'Onderhandel over een fragiele vrede langs de grens.', duration: 60, multiplier: 4, baseReward: 1000, unlock: 10000 },
+        { id: 'dominion', name: 'De Dominion-oorlog', icon: '△', description: 'Verdedig de Alpha- en Beta-quadranten.', duration: 120, multiplier: 8, baseReward: 5000, unlock: 250000 },
+        { id: 'omega', name: 'Het Omega-protocol', icon: 'Ω', description: 'Voorkom een tijdlijnbedreiging van Omega-niveau.', duration: 300, multiplier: 20, baseReward: 25000, unlock: 5000000 }
+      ];
+      const achievements = [
+        { id: 'first', name: 'Eerste contact', icon: '◎', description: 'Verdien in totaal 100 dilithium.', test: () => state.totalEarned >= 100 },
+        { id: 'clicks', name: 'Handmatige overdrijving', icon: '⌁', description: 'Voer 100 handmatige cycli uit.', test: () => state.clicks >= 100 },
+        { id: 'engineer', name: 'Hoofdwerktuigkundige', icon: '◉', description: 'Bereik niveau 10 in een scheepsupgrade.', test: () => upgrades.some(upgrade => state.upgrades[upgrade.id] >= 10) },
+        { id: 'crew', name: 'Brugbemanning', icon: '◇', description: 'Neem je eerste bemanningslid aan.', test: () => state.crew.length > 0 },
+        { id: 'mission', name: 'Mission accomplished', icon: '★', description: 'Voltooi je eerste Starfleet-missie.', test: () => state.missionsCompleted >= 1 },
+        { id: 'million', name: 'Dilithiummagnate', icon: '⬡', description: 'Verdien in totaal 1 miljoen dilithium.', test: () => state.totalEarned >= 1000000 },
+        { id: 'warp', name: 'Warp 5', icon: '▲', description: 'Bereik minimaal Warp 5.', test: () => getWarpFactor() >= 5 },
+        { id: 'prestige', name: 'Tijdlijnhopper', icon: 'Ω', description: 'Start een nieuwe tijdlijn.', test: () => state.prestiges >= 1 }
+      ];
+      const dom = {};
+      let state = createDefaultState();
+      let buyMode = 1;
+      let logEntries = [];
+      let lastTick = Date.now();
+      let lastSaveAt = Date.now();
+      let confirmCallback = null;
+      let loadFailed = false;
+      let storageFailed = false;
+      let starfieldFrame = null;
+
+      function createDefaultState() {
+        const now = Date.now();
+        return {
+          version: 1,
+          dilithium: 0,
+          totalEarned: 0,
+          runEarned: 0,
+          clicks: 0,
+          commandPoints: 0,
+          prestiges: 0,
+          clickLevel: 0,
+          upgrades: Object.fromEntries(upgrades.map(upgrade => [upgrade.id, 0])),
+          crew: [],
+          achievements: [],
+          activeMission: null,
+          missionsCompleted: 0,
+          playTime: 0,
+          startedAt: now,
+          lastSave: now
+        };
+      }
+
+      function finiteNumber(value, fallback = 0) {
+        return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback;
+      }
+
+      function normalizeState(saved) {
+        const fresh = createDefaultState();
+        if (!saved || typeof saved !== 'object') return fresh;
+        const normalized = {
+          ...fresh,
+          dilithium: finiteNumber(saved.dilithium),
+          totalEarned: finiteNumber(saved.totalEarned),
+          runEarned: finiteNumber(saved.runEarned),
+          clicks: Math.floor(finiteNumber(saved.clicks)),
+          commandPoints: Math.floor(finiteNumber(saved.commandPoints)),
+          prestiges: Math.floor(finiteNumber(saved.prestiges)),
+          clickLevel: Math.min(25, Math.floor(finiteNumber(saved.clickLevel))),
+          missionsCompleted: Math.floor(finiteNumber(saved.missionsCompleted)),
+          playTime: finiteNumber(saved.playTime),
+          startedAt: finiteNumber(saved.startedAt, fresh.startedAt),
+          lastSave: finiteNumber(saved.lastSave, fresh.lastSave),
+          upgrades: {},
+          crew: Array.isArray(saved.crew) ? [...new Set(saved.crew.filter(id => crew.some(member => member.id === id)))] : [],
+          achievements: Array.isArray(saved.achievements) ? [...new Set(saved.achievements.filter(id => achievements.some(achievement => achievement.id === id)))] : [],
+          activeMission: null
+        };
+        normalized.totalEarned = Math.max(normalized.totalEarned, normalized.dilithium);
+        normalized.runEarned = Math.min(normalized.runEarned, normalized.totalEarned);
+        for (const upgrade of upgrades) {
+          normalized.upgrades[upgrade.id] = Math.min(upgrade.max, Math.floor(finiteNumber(saved.upgrades && saved.upgrades[upgrade.id])));
+        }
+        if (saved.activeMission && missions.some(mission => mission.id === saved.activeMission.id)) {
+          const startedAt = finiteNumber(saved.activeMission.startedAt);
+          const endsAt = finiteNumber(saved.activeMission.endsAt);
+          if (startedAt > 0 && endsAt > startedAt) {
+            normalized.activeMission = { id: saved.activeMission.id, startedAt, endsAt };
+          }
+        }
+        return normalized;
+      }
+
+      function loadGame() {
+        if (typeof localStorage === 'undefined') return { state: createDefaultState(), away: 0 };
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return { state: createDefaultState(), away: 0 };
+          const saved = JSON.parse(raw);
+          const loaded = normalizeState(saved);
+          const away = Math.max(0, (Date.now() - loaded.lastSave) / 1000);
+          return { state: loaded, away };
+        } catch (error) {
+          loadFailed = true;
+          return { state: createDefaultState(), away: 0 };
+        }
+      }
+
+      function saveGame(manual = false) {
+        state.lastSave = Date.now();
+        lastSaveAt = state.lastSave;
+        if (typeof localStorage !== 'undefined') {
+          try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+            storageFailed = false;
+            if (dom.saveStatus) {
+              dom.saveStatus.textContent = `Opgeslagen om ${new Date(state.lastSave).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+            }
+            if (manual) toast('Voortgang veilig opgeslagen in deze browser.');
+            return true;
+          } catch (error) {
+            const firstFailure = !storageFailed;
+            storageFailed = true;
+            if (dom.saveStatus) dom.saveStatus.textContent = 'Lokale opslag is niet beschikbaar';
+            if (manual || firstFailure) toast('Opslaan lukt niet. Controleer de browserinstellingen.');
+            return false;
+          }
+        }
+        const firstFailure = !storageFailed;
+        storageFailed = true;
+        if (dom.saveStatus) dom.saveStatus.textContent = 'Lokale opslag is niet beschikbaar';
+        if (manual || firstFailure) toast('Opslaan lukt niet. Controleer de browserinstellingen.');
+        return false;
+      }
+
+      function formatNumber(value) {
+        if (!Number.isFinite(value)) return '∞';
+        if (value < 0) return `-${formatNumber(-value)}`;
+        if (value < 1000) {
+          if (!Number.isInteger(value)) return value.toLocaleString('nl-NL', { maximumFractionDigits: 2 });
+          return Math.floor(value).toLocaleString('nl-NL');
+        }
+        const units = ['', 'k', ' mln', ' mld', ' biljard', ' triljard', ' quadriljard', ' quintiljard'];
+        const tier = Math.floor(Math.log10(value) / 3);
+        if (tier >= units.length) return value.toExponential(2).replace('.', ',');
+        const scaled = value / (10 ** (tier * 3));
+        const digits = scaled < 10 ? 2 : scaled < 100 ? 1 : 0;
+        return `${scaled.toFixed(digits).replace('.', ',')}${units[tier]}`;
+      }
+
+      function formatDuration(seconds) {
+        const safe = Math.max(0, Math.ceil(seconds));
+        if (safe < 60) return `${safe} s`;
+        if (safe < 3600) return `${Math.floor(safe / 60)} min ${safe % 60} s`;
+        const hours = Math.floor(safe / 3600);
+        const minutes = Math.floor((safe % 3600) / 60);
+        return `${hours} u ${minutes} min`;
+      }
+
+      function formatStardate() {
+        return (47634.2 + state.playTime / 3600).toFixed(1);
+      }
+
+      function getBaseDps() {
+        return upgrades.reduce((total, upgrade) => total + state.upgrades[upgrade.id] * upgrade.output, 0);
+      }
+
+      function getMultiplier() {
+        let multiplier = 1 + state.commandPoints * 0.1;
+        for (const member of crew) {
+          if (state.crew.includes(member.id)) multiplier *= member.multiplier;
+        }
+        return multiplier;
+      }
+
+      function getDps() {
+        return getBaseDps() * getMultiplier();
+      }
+
+      function getClickPower() {
+        return (1 + state.clickLevel * 2) * getMultiplier();
+      }
+
+      function getWarpFactor() {
+        return Math.min(9.99, 1 + Math.log10(1 + getBaseDps()) * 1.15 + state.prestiges * 0.35 + state.commandPoints * 0.08);
+      }
+
+      function getUpgradeCost(upgrade, level) {
+        return Math.ceil(upgrade.baseCost * (upgrade.growth ** level));
+      }
+
+      function getBulkCost(upgrade, level, amount) {
+        let total = 0;
+        for (let index = 0; index < amount; index += 1) total += getUpgradeCost(upgrade, level + index);
+        return total;
+      }
+
+      function getMaxAffordable(upgrade) {
+        const level = state.upgrades[upgrade.id];
+        const remaining = upgrade.max - level;
+        let amount = 0;
+        let cost = 0;
+        while (amount < remaining) {
+          const nextCost = getUpgradeCost(upgrade, level + amount);
+          if (cost + nextCost > state.dilithium) break;
+          cost += nextCost;
+          amount += 1;
+        }
+        return amount;
+      }
+
+      function getPurchaseAmount(upgrade) {
+        const remaining = upgrade.max - state.upgrades[upgrade.id];
+        if (buyMode === 'max') return getMaxAffordable(upgrade);
+        return Math.min(Number(buyMode), remaining);
+      }
+
+      function getClickUpgradeCost() {
+        return Math.ceil(100 * (2.1 ** state.clickLevel));
+      }
+
+      function getPrestigeGain() {
+        return Math.floor(Math.sqrt(state.runEarned / 10000));
+      }
+
+      function getMissionReward(mission) {
+        const picardBonus = state.crew.includes('picard') ? 1.5 : 1;
+        return Math.max(mission.baseReward, getDps() * mission.duration * mission.multiplier) * picardBonus;
+      }
+
+      function earn(amount) {
+        if (!Number.isFinite(amount) || amount <= 0) return;
+        state.dilithium += amount;
+        state.totalEarned += amount;
+        state.runEarned += amount;
+        checkAchievements();
+      }
+
+      function buyUpgrade(id) {
+        const upgrade = upgrades.find(item => item.id === id);
+        if (!upgrade || state.totalEarned < upgrade.unlock) return false;
+        const amount = getPurchaseAmount(upgrade);
+        if (amount <= 0) return false;
+        const cost = getBulkCost(upgrade, state.upgrades[upgrade.id], amount);
+        if (state.dilithium < cost) return false;
+        state.dilithium -= cost;
+        state.upgrades[id] += amount;
+        addLog(`${upgrade.name} naar niveau ${state.upgrades[id]} gebracht${amount > 1 ? ` (${amount} niveaus)` : ''}.`);
+        checkAchievements();
+        renderAll();
+        return true;
+      }
+
+      function buyClickUpgrade() {
+        if (state.clickLevel >= 25) return false;
+        const cost = getClickUpgradeCost();
+        if (state.dilithium < cost) return false;
+        state.dilithium -= cost;
+        state.clickLevel += 1;
+        addLog(`Tricorder-mark ${romani[state.clickLevel]} online.`);
+        renderAll();
+        return true;
+      }
+
+      function hireCrew(id) {
+        const member = crew.find(item => item.id === id);
+        if (!member || state.crew.includes(id) || state.totalEarned < member.unlock || state.dilithium < member.cost) return false;
+        state.dilithium -= member.cost;
+        state.crew.push(id);
+        addLog(`${member.name} is aan boord gekomen.`);
+        toast(`${member.name} voegt zich bij de brugbemanning.`);
+        checkAchievements();
+        renderAll();
+        return true;
+      }
+
+      function startMission(id) {
+        const mission = missions.find(item => item.id === id);
+        if (!mission || state.activeMission || state.totalEarned < mission.unlock) return false;
+        const now = Date.now();
+        state.activeMission = { id, startedAt: now, endsAt: now + mission.duration * 1000 };
+        addLog(`Missie '${mission.name}' gestart.`);
+        toast(`Missie gestart: ${mission.name}`);
+        renderAll();
+        return true;
+      }
+
+      function cancelMission() {
+        if (!state.activeMission) return false;
+        const mission = missions.find(item => item.id === state.activeMission.id);
+        state.activeMission = null;
+        addLog(`Missie '${mission.name}' afgebroken.`);
+        renderAll();
+        return true;
+      }
+
+      function completeMission(now = Date.now()) {
+        if (!state.activeMission || now < state.activeMission.endsAt) return false;
+        const mission = missions.find(item => item.id === state.activeMission.id);
+        if (!mission) {
+          state.activeMission = null;
+          return false;
+        }
+        const reward = getMissionReward(mission);
+        state.activeMission = null;
+        state.missionsCompleted += 1;
+        earn(reward);
+        addLog(`Missie '${mission.name}' voltooid: +${formatNumber(reward)} dilithium.`);
+        toast(`Missie voltooid: +${formatNumber(reward)} dilithium`);
+        checkAchievements();
+        renderAll();
+        return true;
+      }
+
+      function performPrestige() {
+        const gain = getPrestigeGain();
+        if (gain <= 0) return false;
+        state.commandPoints += gain;
+        state.prestiges += 1;
+        state.dilithium = 0;
+        state.runEarned = 0;
+        state.clickLevel = 0;
+        state.upgrades = Object.fromEntries(upgrades.map(upgrade => [upgrade.id, 0]));
+        state.crew = [];
+        state.activeMission = null;
+        addLog(`Nieuwe tijdlijn gestabiliseerd: +${gain} commandopunt${gain === 1 ? '' : 'en'}.`);
+        toast(`Tijdlijn ${state.prestiges + 1} begonnen: +${gain} commandopunten`);
+        checkAchievements();
+        renderAll();
+        saveGame();
+        return true;
+      }
+
+      function resetGame() {
+        state = createDefaultState();
+        logEntries = [];
+        buyMode = 1;
+        lastTick = Date.now();
+        addLog('Nieuwe missie gestart. Alle lokale voortgang is gewist.');
+        activateTab('core');
+        updateBuyModeButtons();
+        renderAll();
+        renderLog();
+        saveGame();
+        toast('De tijdlijn is volledig gereset.');
+      }
+
+      function checkAchievements() {
+        for (const achievement of achievements) {
+          if (!state.achievements.includes(achievement.id) && achievement.test()) {
+            state.achievements.push(achievement.id);
+            addLog(`Prestatie ontgrendeld: ${achievement.name}.`);
+            toast(`Prestatie: ${achievement.name}`);
+          }
+        }
+      }
+
+      function applyOfflineProgress(away) {
+        if (!Number.isFinite(away) || away < 30) return 0;
+        const seconds = Math.min(away, OFFLINE_CAP_SECONDS);
+        const amount = getDps() * seconds * OFFLINE_EFFICIENCY;
+        state.playTime += seconds;
+        if (amount > 0) earn(amount);
+        if (state.activeMission && Date.now() >= state.activeMission.endsAt) completeMission();
+        if (amount > 0) {
+          addLog(`Offline warpoutput: +${formatNumber(amount)} dilithium in ${formatDuration(seconds)}.`);
+          toast(`Welkom terug aan boord: +${formatNumber(amount)} dilithium offline verdiend`);
+        }
+        renderAll();
+        return amount;
+      }
+
+      function addLog(message) {
+        logEntries.unshift({ message, stardate: formatStardate() });
+        logEntries = logEntries.slice(0, 7);
+        renderLog();
+      }
+
+      function renderLog() {
+        if (!dom.eventLog) return;
+        dom.eventLog.replaceChildren();
+        for (const entry of logEntries) {
+          const item = document.createElement('li');
+          const time = document.createElement('time');
+          const text = document.createElement('span');
+          time.textContent = entry.stardate;
+          text.textContent = entry.message;
+          item.append(time, text);
+          dom.eventLog.appendChild(item);
+        }
+      }
+
+      function toast(message) {
+        if (!dom.toastContainer) return;
+        const element = document.createElement('div');
+        element.className = 'toast';
+        element.textContent = message;
+        dom.toastContainer.appendChild(element);
+        setTimeout(() => element.remove(), 4200);
+      }
+
+      function cacheDom() {
+        const ids = [
+          'stardate', 'save-button', 'reset-button', 'dilithium', 'production-summary', 'click-power', 'dps',
+          'command-points', 'total-earned', 'warp-factor', 'mine-button', 'click-reward', 'float-layer', 'event-log',
+          'save-status', 'tabs', 'upgrade-list', 'click-level', 'click-upgrade-description', 'buy-click',
+          'buy-click-label', 'buy-click-cost', 'crew-list', 'active-mission', 'active-mission-name',
+          'active-mission-reward', 'cancel-mission', 'mission-progress', 'mission-progress-bar', 'mission-time',
+          'mission-percent', 'mission-list', 'prestige-bonus', 'prestige-gain', 'prestige-count', 'prestige-button',
+          'prestige-requirement', 'achievement-summary', 'achievement-list', 'toast-container', 'confirm-dialog',
+          'confirm-title', 'confirm-text', 'confirm-action'
+        ];
+        for (const id of ids) {
+          const key = id.replace(/-([a-z])/g, (match, letter) => letter.toUpperCase());
+          dom[key] = document.getElementById(id);
+        }
+      }
+
+      function buildCards() {
+        dom.upgradeList.replaceChildren();
+        for (const upgrade of upgrades) {
+          const card = document.createElement('article');
+          card.className = 'game-card';
+          card.id = `upgrade-${upgrade.id}`;
+          card.innerHTML = `
+            <div class="card-top">
+              <span class="card-icon" aria-hidden="true">${upgrade.icon}</span>
+              <div><h3>${upgrade.name}</h3><p>${upgrade.description}</p></div>
+            </div>
+            <div class="card-meta"><span>Niveau <strong data-level>0</strong> / ${upgrade.max}</span><span data-output>+0 / s</span></div>
+            <button class="buy-button" type="button" data-buy-upgrade="${upgrade.id}"><span data-buy-label>Kopen</span><span class="buy-cost" data-cost></span></button>
+            <p class="unlock-note" data-unlock hidden></p>`;
+          dom.upgradeList.appendChild(card);
+        }
+        dom.crewList.replaceChildren();
+        for (const member of crew) {
+          const card = document.createElement('article');
+          card.className = 'game-card';
+          card.id = `crew-${member.id}`;
+          card.innerHTML = `
+            <div class="card-top">
+              <span class="card-icon" aria-hidden="true">${member.icon}</span>
+              <div><p class="card-role">${member.role}</p><h3>${member.name}</h3><p>${member.description}</p></div>
+            </div>
+            <div class="card-meta"><span>Eenmalige aanwerving</span><span>${formatNumber(member.cost)}</span></div>
+            <button class="buy-button" type="button" data-hire-crew="${member.id}"><span data-hire-label>Aan boord nemen</span><span class="buy-cost">${formatNumber(member.cost)}</span></button>
+            <p class="unlock-note" data-unlock hidden></p>`;
+          dom.crewList.appendChild(card);
+        }
+        dom.missionList.replaceChildren();
+        for (const mission of missions) {
+          const card = document.createElement('article');
+          card.className = 'game-card';
+          card.id = `mission-${mission.id}`;
+          card.innerHTML = `
+            <div class="card-top">
+              <span class="card-icon" aria-hidden="true">${mission.icon}</span>
+              <div><h3>${mission.name}</h3><p>${mission.description}</p></div>
+            </div>
+            <div class="card-meta"><span>Duur <strong>${formatDuration(mission.duration)}</strong></span><span data-reward></span></div>
+            <button class="buy-button" type="button" data-start-mission="${mission.id}"><span data-mission-label>Start missie</span><span class="buy-cost">${mission.multiplier}× output</span></button>
+            <p class="unlock-note" data-unlock hidden></p>`;
+          dom.missionList.appendChild(card);
+        }
+        dom.achievementList.replaceChildren();
+        for (const achievement of achievements) {
+          const card = document.createElement('article');
+          card.className = 'game-card achievement-card';
+          card.id = `achievement-${achievement.id}`;
+          card.innerHTML = `
+            <div class="card-top">
+              <span class="card-icon" aria-hidden="true">${achievement.icon}</span>
+              <div><h3>${achievement.name}</h3><p>${achievement.description}</p></div>
+            </div>
+            <div class="achievement-state" data-achievement-state>Vergrendeld</div>`;
+          dom.achievementList.appendChild(card);
+        }
+      }
+
+      function renderAll() {
+        if (!dom.dilithium) return;
+        const multiplier = getMultiplier();
+        const dps = getDps();
+        dom.dilithium.textContent = formatNumber(state.dilithium);
+        dom.productionSummary.textContent = `+${formatNumber(dps)} per seconde · ${formatNumber(multiplier)}× multiplicator`;
+        dom.clickPower.textContent = formatNumber(getClickPower());
+        dom.clickReward.textContent = `+${formatNumber(getClickPower())}`;
+        dom.dps.textContent = `${formatNumber(dps)} / s`;
+        dom.commandPoints.textContent = formatNumber(state.commandPoints);
+        dom.totalEarned.textContent = formatNumber(state.totalEarned);
+        dom.stardate.textContent = formatStardate();
+        dom.warpFactor.textContent = `Warp ${getWarpFactor().toFixed(1).replace('.', ',')}`;
+        renderUpgrades();
+        renderCrew();
+        renderMissions();
+        renderLegacy();
+        renderAchievements();
+      }
+
+      function renderUpgrades() {
+        for (const upgrade of upgrades) {
+          const card = document.getElementById(`upgrade-${upgrade.id}`);
+          const level = state.upgrades[upgrade.id];
+          const locked = state.totalEarned < upgrade.unlock;
+          const maxed = level >= upgrade.max;
+          const amount = locked || maxed ? 0 : getPurchaseAmount(upgrade);
+          const cost = amount > 0 ? getBulkCost(upgrade, level, amount) : 0;
+          const button = card.querySelector('[data-buy-upgrade]');
+          card.classList.toggle('is-locked', locked);
+          card.querySelector('[data-level]').textContent = level;
+          card.querySelector('[data-output]').textContent = `+${formatNumber(level * upgrade.output * getMultiplier())} / s`;
+          button.disabled = locked || maxed || amount <= 0 || state.dilithium < cost;
+          card.querySelector('[data-buy-label]').textContent = maxed ? 'Maximaal niveau' : locked ? 'Nog vergrendeld' : amount > 0 ? `Kopen x${amount}` : 'Onvoldoende dilithium';
+          card.querySelector('[data-cost]').textContent = maxed || locked ? '' : amount > 0 ? formatNumber(cost) : '—';
+          const unlock = card.querySelector('[data-unlock]');
+          unlock.hidden = !locked;
+          unlock.textContent = locked ? `Ontgrendelt bij ${formatNumber(upgrade.unlock)} totaal verdiend.` : '';
+        }
+        const maxed = state.clickLevel >= 25;
+        const clickCost = getClickUpgradeCost();
+        dom.clickLevel.textContent = romani[state.clickLevel];
+        dom.clickUpgradeDescription.textContent = maxed ? 'De tricorder is volledig geoptimaliseerd.' : `Verhoog de opbrengst met 2 basispunten. Huidige basiskracht: ${1 + state.clickLevel * 2}.`;
+        dom.buyClick.disabled = maxed || state.dilithium < clickCost;
+        dom.buyClickLabel.textContent = maxed ? 'Maximaal niveau' : 'Upgraden';
+        dom.buyClickCost.textContent = maxed ? '' : formatNumber(clickCost);
+      }
+
+      function renderCrew() {
+        for (const member of crew) {
+          const card = document.getElementById(`crew-${member.id}`);
+          const owned = state.crew.includes(member.id);
+          const locked = state.totalEarned < member.unlock;
+          const button = card.querySelector('[data-hire-crew]');
+          card.classList.toggle('is-locked', locked && !owned);
+          card.classList.toggle('is-owned', owned);
+          button.disabled = owned || locked || state.dilithium < member.cost;
+          card.querySelector('[data-hire-label]').textContent = owned ? 'Aan boord' : locked ? 'Nog vergrendeld' : 'Aan boord nemen';
+          const unlock = card.querySelector('[data-unlock]');
+          unlock.hidden = !locked || owned;
+          unlock.textContent = locked && !owned ? `Ontgrendelt bij ${formatNumber(member.unlock)} totaal verdiend.` : '';
+        }
+      }
+
+      function renderMissions() {
+        const now = Date.now();
+        const active = state.activeMission;
+        dom.activeMission.hidden = !active;
+        if (active) {
+          const mission = missions.find(item => item.id === active.id);
+          const total = active.endsAt - active.startedAt;
+          const elapsed = Math.max(0, Math.min(total, now - active.startedAt));
+          const percent = Math.min(100, Math.max(0, elapsed / total * 100));
+          dom.activeMissionName.textContent = mission.name;
+          dom.activeMissionReward.textContent = `Verwachte beloning: ${formatNumber(getMissionReward(mission))} dilithium`;
+          dom.missionProgressBar.style.width = `${percent}%`;
+          dom.missionProgress.setAttribute('aria-valuenow', String(Math.round(percent)));
+          dom.missionTime.textContent = `${formatDuration((active.endsAt - now) / 1000)} resterend`;
+          dom.missionPercent.textContent = `${Math.floor(percent)}%`;
+        }
+        for (const mission of missions) {
+          const card = document.getElementById(`mission-${mission.id}`);
+          const locked = state.totalEarned < mission.unlock;
+          const isActive = active && active.id === mission.id;
+          const button = card.querySelector('[data-start-mission]');
+          card.classList.toggle('is-locked', locked);
+          card.classList.toggle('is-owned', Boolean(isActive));
+          button.disabled = locked || Boolean(active);
+          card.querySelector('[data-mission-label]').textContent = isActive ? 'Missie actief' : active ? 'Wacht op huidige missie' : locked ? 'Nog vergrendeld' : 'Start missie';
+          card.querySelector('[data-reward]').textContent = `± ${formatNumber(getMissionReward(mission))}`;
+          const unlock = card.querySelector('[data-unlock]');
+          unlock.hidden = !locked;
+          unlock.textContent = locked ? `Ontgrendelt bij ${formatNumber(mission.unlock)} totaal verdiend.` : '';
+        }
+      }
+
+      function renderLegacy() {
+        const gain = getPrestigeGain();
+        const nextThreshold = ((gain + 1) ** 2) * 10000;
+        dom.prestigeBonus.textContent = `+${Math.round(state.commandPoints * 10)}%`;
+        dom.prestigeGain.textContent = `+${formatNumber(gain)}`;
+        dom.prestigeCount.textContent = formatNumber(state.prestiges);
+        dom.prestigeButton.disabled = gain <= 0;
+        dom.prestigeButton.textContent = gain > 0 ? `Nieuwe tijdlijn starten · +${formatNumber(gain)}` : 'Nieuwe tijdlijn starten';
+        dom.prestigeRequirement.textContent = gain > 0 ? `Een reset wist deze tijdlijn, maar behoudt ${formatNumber(state.commandPoints + gain)} commandopunten.` : `Nog ${formatNumber(Math.max(0, nextThreshold - state.runEarned))} tijdlijnopbrengst nodig voor het volgende commandopunt.`;
+      }
+
+      function renderAchievements() {
+        for (const achievement of achievements) {
+          const card = document.getElementById(`achievement-${achievement.id}`);
+          const unlocked = state.achievements.includes(achievement.id);
+          card.classList.toggle('is-unlocked', unlocked);
+          card.classList.toggle('is-locked', !unlocked);
+          card.querySelector('[data-achievement-state]').textContent = unlocked ? 'Ontgrendeld' : 'Vergrendeld';
+        }
+        dom.achievementSummary.textContent = `${state.achievements.length} van ${achievements.length} ontgrendeld. Prestaties blijven bewaard in elke tijdlijn.`;
+      }
+
+      function updateBuyModeButtons() {
+        document.querySelectorAll('[data-buy-mode]').forEach(button => {
+          button.setAttribute('aria-pressed', String(button.dataset.buyMode === String(buyMode)));
+        });
+      }
+
+      function activateTab(name, focus = false) {
+        const tabs = [...document.querySelectorAll('[data-tab]')];
+        for (const tab of tabs) {
+          const selected = tab.dataset.tab === name;
+          tab.setAttribute('aria-selected', String(selected));
+          tab.tabIndex = selected ? 0 : -1;
+          if (selected && focus) tab.focus();
+        }
+        document.querySelectorAll('[data-panel]').forEach(panel => {
+          panel.hidden = panel.dataset.panel !== name;
+        });
+      }
+
+      function askConfirmation(title, text, actionLabel, callback) {
+        confirmCallback = callback;
+        dom.confirmTitle.textContent = title;
+        dom.confirmText.textContent = text;
+        dom.confirmAction.textContent = actionLabel;
+        if (typeof dom.confirmDialog.showModal === 'function') {
+          dom.confirmDialog.returnValue = '';
+          dom.confirmDialog.showModal();
+        } else {
+          const approved = window.confirm(`${title}\n\n${text}`);
+          confirmCallback = null;
+          if (approved) callback();
+        }
+      }
+
+      function animateClick(event, amount) {
+        if (!dom.floatLayer) return;
+        const rect = dom.mineButton.getBoundingClientRect();
+        const layerRect = dom.floatLayer.getBoundingClientRect();
+        const hasPointer = event.clientX > 0 || event.clientY > 0;
+        const x = hasPointer ? event.clientX - layerRect.left : rect.left - layerRect.left + rect.width / 2;
+        const y = hasPointer ? event.clientY - layerRect.top : rect.top - layerRect.top + rect.height / 2;
+        const floating = document.createElement('span');
+        floating.className = 'float-text';
+        floating.textContent = `+${formatNumber(amount)}`;
+        floating.style.left = `${x}px`;
+        floating.style.top = `${y}px`;
+        dom.floatLayer.appendChild(floating);
+        setTimeout(() => floating.remove(), 900);
+        dom.mineButton.classList.add('is-active');
+        setTimeout(() => dom.mineButton.classList.remove('is-active'), 120);
+      }
+
+      function bindEvents() {
+        dom.mineButton.addEventListener('click', event => {
+          const amount = getClickPower();
+          state.clicks += 1;
+          earn(amount);
+          checkAchievements();
+          animateClick(event, amount);
+          renderAll();
+        });
+        dom.upgradeList.addEventListener('click', event => {
+          const button = event.target.closest('[data-buy-upgrade]');
+          if (button) buyUpgrade(button.dataset.buyUpgrade);
+        });
+        dom.crewList.addEventListener('click', event => {
+          const button = event.target.closest('[data-hire-crew]');
+          if (button) hireCrew(button.dataset.hireCrew);
+        });
+        dom.missionList.addEventListener('click', event => {
+          const button = event.target.closest('[data-start-mission]');
+          if (button) startMission(button.dataset.startMission);
+        });
+        dom.cancelMission.addEventListener('click', cancelMission);
+        dom.buyClick.addEventListener('click', buyClickUpgrade);
+        dom.saveButton.addEventListener('click', () => saveGame(true));
+        dom.resetButton.addEventListener('click', () => {
+          askConfirmation('Volledige reset?', 'Alle dilithium, upgrades, bemanning, commandopunten en prestaties worden definitief gewist.', 'Alles wissen', resetGame);
+        });
+        dom.prestigeButton.addEventListener('click', () => {
+          const gain = getPrestigeGain();
+          if (gain <= 0) return;
+          askConfirmation('Nieuwe tijdlijn starten?', `Je reset dilithium, upgrades en bemanning. Je ontvangt ${gain} commandopunt${gain === 1 ? '' : 'en'} en behoudt je prestaties.`, 'Tijdlijn starten', performPrestige);
+        });
+        dom.tabs.addEventListener('click', event => {
+          const tab = event.target.closest('[data-tab]');
+          if (tab) activateTab(tab.dataset.tab);
+        });
+        dom.tabs.addEventListener('keydown', event => {
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+          const tabs = [...document.querySelectorAll('[data-tab]')];
+          const current = tabs.findIndex(tab => tab.getAttribute('aria-selected') === 'true');
+          let next = current;
+          if (event.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length;
+          if (event.key === 'ArrowRight') next = (current + 1) % tabs.length;
+          if (event.key === 'Home') next = 0;
+          if (event.key === 'End') next = tabs.length - 1;
+          event.preventDefault();
+          activateTab(tabs[next].dataset.tab, true);
+        });
+        document.querySelector('.buy-mode').addEventListener('click', event => {
+          const button = event.target.closest('[data-buy-mode]');
+          if (!button) return;
+          buyMode = button.dataset.buyMode === 'max' ? 'max' : Number(button.dataset.buyMode);
+          updateBuyModeButtons();
+          renderUpgrades();
+        });
+        dom.confirmDialog.addEventListener('close', () => {
+          const callback = confirmCallback;
+          confirmCallback = null;
+          if (dom.confirmDialog.returnValue === 'confirm' && callback) callback();
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) saveGame();
+        });
+        window.addEventListener('beforeunload', () => saveGame());
+      }
+
+      function setupStarfield() {
+        const canvas = document.getElementById('starfield');
+        const context = canvas.getContext('2d');
+        if (!context) return;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let width = 0;
+        let height = 0;
+        let stars = [];
+        const resize = () => {
+          const ratio = Math.min(2, window.devicePixelRatio || 1);
+          width = window.innerWidth;
+          height = window.innerHeight;
+          canvas.width = Math.floor(width * ratio);
+          canvas.height = Math.floor(height * ratio);
+          context.setTransform(ratio, 0, 0, ratio, 0, 0);
+          const count = Math.min(190, Math.max(70, Math.floor(width / 7)));
+          stars = Array.from({ length: count }, () => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            radius: Math.random() * 1.25 + 0.25,
+            speed: Math.random() * 0.08 + 0.015,
+            alpha: Math.random() * 0.65 + 0.2
+          }));
+        };
+        const draw = () => {
+          context.clearRect(0, 0, width, height);
+          for (const star of stars) {
+            if (!reducedMotion) {
+              star.x -= star.speed;
+              if (star.x < -3) {
+                star.x = width + 3;
+                star.y = Math.random() * height;
+              }
+            }
+            context.beginPath();
+            context.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+            context.fillStyle = `rgba(183, 248, 255, ${star.alpha})`;
+            context.fill();
+          }
+          if (!reducedMotion) starfieldFrame = requestAnimationFrame(draw);
+        };
+        resize();
+        draw();
+        window.addEventListener('resize', () => {
+          if (starfieldFrame) cancelAnimationFrame(starfieldFrame);
+          resize();
+          draw();
+        });
+      }
+
+      function tick() {
+        const now = Date.now();
+        const delta = Math.max(0, (now - lastTick) / 1000);
+        lastTick = now;
+        if (delta <= 0) return;
+        state.playTime += delta;
+        earn(getDps() * delta);
+        if (state.activeMission && now >= state.activeMission.endsAt) completeMission(now);
+        renderAll();
+        if (now - lastSaveAt >= 5000) saveGame();
+      }
+
+      function init() {
+        cacheDom();
+        const loaded = loadGame();
+        state = loaded.state;
+        lastTick = Date.now();
+        lastSaveAt = Date.now();
+        buildCards();
+        bindEvents();
+        updateBuyModeButtons();
+        addLog('LCARS-systeem gereed. Warpcore-interface gesynchroniseerd.');
+        if (loadFailed) toast('De opslag kon niet worden gelezen. Er is een nieuwe tijdlijn gestart.');
+        checkAchievements();
+        applyOfflineProgress(loaded.away);
+        renderAll();
+        renderLog();
+        setupStarfield();
+        setInterval(tick, 100);
+      }
+
+      if (typeof document !== 'undefined') init();
+    })();
+  </script>
+</body>
+</html>
